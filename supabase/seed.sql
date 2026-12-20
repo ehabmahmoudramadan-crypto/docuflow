@@ -145,5 +145,21 @@ begin
     d.number || ' — ' || d.title, 'Ehab Mahmoud', d.updated_at
   from public.df_documents d where d.tenant_id = t order by d.updated_at desc limit 6;
 
+  -- A second workspace, used to prove tenant isolation: its rows must never be
+  -- visible to the demo account.
+  insert into public.df_tenants (id, name, brand, plan)
+  values ('22222222-2222-4222-8222-222222222222', 'Other Office Ltd', brand, 'Pilot');
+
+  insert into public.df_members (tenant_id, user_id, email, full_name, role)
+  select '22222222-2222-4222-8222-222222222222', u2.id, 'other@docuflow.app', 'Other Owner', 'owner'
+  from auth.users u2 where u2.email = 'other@docuflow.app' limit 1;
+
+  insert into public.df_customers (tenant_id, name, company, email)
+  values ('22222222-2222-4222-8222-222222222222', 'Confidential Client', 'Other Office Ltd', 'private@otheroffice.example');
+
+  insert into public.df_documents (tenant_id, number, title, type, status, data, items, tags, portal_token)
+  values ('22222222-2222-4222-8222-222222222222', 'QT-2026-9001', 'Other office private quotation', 'Quotation', 'draft',
+          jsonb_build_object('client_name','Confidential Client','currency','USD'), '[]'::jsonb, array[]::text[], 'tok-other-9001');
+
   raise notice 'DocuFlow demo seeded';
 end $$;

@@ -7,13 +7,26 @@ import { jsPDF } from 'jspdf';
  */
 export async function exportPdf(el: HTMLElement | null, filename: string) {
   if (!el) throw new Error('Nothing to export');
-  const canvas = await html2canvas(el, {
-    scale: 2,
-    backgroundColor: '#FFFDFA',
-    useCORS: true,
-    logging: false,
-    windowWidth: el.scrollWidth,
-  });
+
+  // The paper animates its blocks in. Settle them first, or the capture catches
+  // half-faded blocks and the PDF comes out missing whole sections.
+  el.classList.add('pdf-export');
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  await new Promise((r) => setTimeout(r, 140));
+
+  let canvas: HTMLCanvasElement;
+  try {
+    canvas = await html2canvas(el, {
+      scale: 2,
+      backgroundColor: '#FFFDFA',
+      useCORS: true,
+      logging: false,
+      windowWidth: el.scrollWidth,
+    });
+  } finally {
+    el.classList.remove('pdf-export');
+  }
+
   const pdf = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait' });
   const pageW = pdf.internal.pageSize.getWidth();
   const pageH = pdf.internal.pageSize.getHeight();

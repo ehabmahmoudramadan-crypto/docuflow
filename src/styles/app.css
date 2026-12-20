@@ -43,8 +43,8 @@
   --row-h: 56px;
 
   /* Type */
-  --font-ui: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display: 'DM Sans Variable', 'DM Sans', var(--font-ui);
+  --font-ui: 'Inter Variable', 'Inter', 'Alexandria', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'DM Sans Variable', 'DM Sans', 'Alexandria', var(--font-ui);
   --font-ar: 'Alexandria', var(--font-ui);
 
   /* Motion */
@@ -299,6 +299,7 @@ table.table td.num, table.table th.num { text-align: right; font-variant-numeric
 
 /* ---------- Paper preview ---------- */
 .stage {
+  container-type: inline-size;
   background:
     radial-gradient(120% 90% at 50% 0%, #F7F5EF 0%, #EFEDE6 100%);
   border: 1px solid var(--line); border-radius: var(--radius-card);
@@ -315,6 +316,17 @@ table.table td.num, table.table th.num { text-align: right; font-variant-numeric
   box-shadow: inset 0 0 0 1px rgba(255,255,255,.7);
 }
 .paper.flip { animation: flip var(--dur-page) var(--ease) both; }
+/* The paper keeps its proportions in a narrow column instead of overflowing. */
+@container (max-width: 580px) {
+  .paper { padding: 26px 22px 30px; }
+  .paper-head { gap: 12px; padding-bottom: 12px; }
+  .paper-title { font-size: 20px; }
+  .paper table { font-size: 11px; }
+  .paper table th, .paper table td { padding: 6px 6px; }
+  .paper .totals { width: 190px; }
+  .paper-meta { font-size: 10.5px; }
+  .paper h4 { margin: 18px 0 8px; }
+}
 @keyframes flip {
   from { transform: perspective(1200px) rotateX(-4deg); opacity: .4; }
   to { transform: none; opacity: 1; }
@@ -354,6 +366,7 @@ table.table td.num, table.table th.num { text-align: right; font-variant-numeric
 .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .split { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; }
+.split.editor-split { grid-template-columns: minmax(0, 1fr) 430px; }
 .muted { color: var(--muted); }
 .small { font-size: 12px; }
 .mono { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
@@ -457,9 +470,9 @@ table.table td.num, table.table th.num { text-align: right; font-variant-numeric
 }
 .step.done .dot { background: var(--success); color: #fff; border-color: var(--success); }
 .step.current .dot { background: var(--primary); color: #fff; border-color: var(--primary); box-shadow: 0 0 0 4px rgba(79,70,229,.14); }
-.step .lbl { font-size: 12px; color: var(--muted); white-space: nowrap; flex: 0 0 auto; }
+.step .lbl { font-size: 11.5px; color: var(--muted); white-space: nowrap; flex: 0 0 auto; }
 .step.done .lbl, .step.current .lbl { color: var(--ink); font-weight: 500; }
-.step .bar { flex: 1 1 18px; height: 2px; background: var(--line); margin: 0 10px; border-radius: 2px; min-width: 10px; }
+.step .bar { flex: 1 1 26px; height: 2px; background: var(--line); margin: 0 8px; border-radius: 2px; min-width: 12px; }
 .step.done .bar { background: var(--success); }
 .progress { height: 6px; border-radius: 6px; background: var(--canvas-2); overflow: hidden; }
 .progress > span { display: block; height: 100%; background: linear-gradient(90deg, var(--primary), #7C74F0); transition: width var(--dur-page) var(--ease); }
@@ -537,3 +550,12 @@ table.table td.num, table.table th.num { text-align: right; font-variant-numeric
     scroll-behavior: auto !important;
   }
 }
+
+/* PDF capture: settle every animation and reveal every block */
+.pdf-export, .pdf-export * {
+  animation: none !important;
+  transition: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+.pdf-export .var-field { background: rgba(199, 210, 254, .38) !important; }

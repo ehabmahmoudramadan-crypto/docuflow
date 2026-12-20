@@ -93,7 +93,7 @@ export default function DocumentEditor() {
         <button className="btn btn-primary" disabled={busy || !canEdit(role)} onClick={() => void save()}><Save size={15} /> {dirty ? 'Save' : 'Saved'}</button>
       </PageHead>
 
-      <div className="split">
+      <div className="split editor-split">
         <div className="col" style={{ gap: 14 }}>
           <div className="card">
             <div className="card-head">
