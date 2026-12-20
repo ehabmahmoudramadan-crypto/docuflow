@@ -62,3 +62,31 @@ Driver: `scripts/walkthrough.cjs`, which clicks through the real UI.
 ## Screenshots
 
 Every page captured at 1440px: dashboard, documents (filtered), templates, builder, editor (empty and saved), preview, approvals (before and after an approval), customers, workflows (before and after bulk generation), archive, integrations, settings, pricing, plus the mobile drawer, the mobile dashboard and the reduced-motion pass.
+
+## Live verification (deployed site, real backend)
+
+Run against https://ehabmahmoudramadan-crypto.github.io/docuflow/ in headless Chrome, signing in through the real Supabase auth endpoint.
+
+| Check | Result |
+|---|---|
+| Sign-in with the demo account | pass — landed in "Nile Form Co." |
+| Dashboard reads from Postgres | pass — 10 active documents, activity feed, invoice due dates |
+| Documents table | pass — 10 rows, categories, tags, permission counts |
+| Every page renders live data | pass — templates 8, approvals queue, builder blocks, preview paper, workflows, integrations, settings |
+| Write path | pass — a document created in the UI persisted and returned after reload (QT-2026-0149) |
+| Client portal, no session | pass — opens by token, shows the document, offers approve / request changes |
+| Attachment upload | pass — file uploaded to the private bucket, recorded on the document as `stored`, 51 bytes at the tenant/document path |
+| Attachment isolation | pass — the owner gets a signed URL; another workspace and an anonymous caller both get "Object not found" |
+| Console errors / uncaught errors | 0 / 0 |
+
+## Tenant isolation (public key only, two real accounts)
+
+| Check | Result |
+|---|---|
+| Demo account sees only its own documents | pass |
+| Second workspace sees only its own document | pass |
+| Demo cannot fetch the other workspace's document by filter | pass |
+| Demo sees exactly one tenant | pass |
+| Anonymous caller reads no documents | pass |
+| Portal returns the document for a valid token | pass |
+| Portal returns nothing for an unknown token | pass |
