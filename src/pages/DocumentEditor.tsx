@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Eye, Paperclip, Plus, Save, Trash2, X, History, Lock, ArrowRight } from 'lucide-react';
+import { Eye, Paperclip, Plus, Save, Trash2, X, History, Lock, ArrowRight, Download, Loader2 } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { Empty, Field, PageHead } from '../components/ui';
 import { Paper } from '../components/Paper';
 import { canEdit, docTotal, money, totals } from '../lib/format';
+import { attachmentUrl, removeAttachmentObject, uploadAttachment } from '../lib/db';
 import { toast } from '../lib/toast';
 import type { Doc, LineItem, Role } from '../lib/types';
 
@@ -23,6 +24,7 @@ export default function DocumentEditor() {
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const [hotVar, setHotVar] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
   const fieldRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
   useEffect(() => { setDraft(doc); }, [doc?.id]);
@@ -62,12 +64,46 @@ export default function DocumentEditor() {
     } finally { setBusy(false); }
   };
 
-  const attach = (files: FileList | null) => {
+  const attach = async (files: FileList | null) => {
     if (!files?.length) return;
-    const next = Array.from(files).map((f) => ({ name: f.name, size: f.size, kind: f.type || 'file' }));
-    setDraft({ ...draft, attachments: [...draft.attachments, ...next] });
-    toast('Attachment added', `${next.length} file${next.length > 1 ? 's' : ''} recorded — save to keep`);
+    setUploading(true);
+    const added: Doc['attachments'] = [];
+    let failed = 0;
+    for (const f of Array.from(files)) {
+      try {
+        const path = await uploadAttachment(draft.tenant_id, draft.id, f);
+        added.push({ name: f.name, size: f.size, kind: f.type || 'file', path });
+      } catch {
+        added.push({ name: f.name, size: f.size, kind: f.type || 'file' });
+        failed++;
+      }
+    }
+    const next = { ...draft, attachments: [...draft.attachments, ...added] };
+    setDraft(next);
+    await saveDocument(draft.id, { attachments: next.attachments }, { silent: true });
+    setUploading(false);
     if (fileRef.current) fileRef.current.value = '';
+    if (failed) toast.error('Some files were not uploaded', 'They are recorded by name only');
+    else toast.success('Attachment uploaded', `${added.length} file${added.length > 1 ? 's' : ''} stored with the document`);
+  };
+
+  const openAttachment = async (path?: string) => {
+    if (!path) return;
+    try {
+      const url = await attachmentUrl(path);
+      if (url) window.open(url, '_blank', 'noopener');
+    } catch {
+      toast.error('Could not open the file');
+    }
+  };
+
+  const dropAttachment = async (index: number) => {
+    const a = draft.attachments[index];
+    const next = { ...draft, attachments: draft.attachments.filter((_, i) => i !== index) };
+    setDraft(next);
+    await saveDocument(draft.id, { attachments: next.attachments }, { silent: true });
+    if (a.path) { try { await removeAttachmentObject(a.path); } catch { /* object already gone */ } }
+    toast.success('Attachment removed');
   };
 
   const toggleRole = (r: Role) => {
@@ -231,8 +267,10 @@ export default function DocumentEditor() {
             <div className="card-head">
               <h3>Attachments</h3>
               <div className="grow" />
-              <button className="btn btn-outline btn-sm" onClick={() => fileRef.current?.click()}><Paperclip size={14} /> Add file</button>
-              <input ref={fileRef} type="file" multiple hidden onChange={(e) => attach(e.target.files)} />
+              <button className="btn btn-outline btn-sm" disabled={uploading} onClick={() => fileRef.current?.click()}>
+                {uploading ? <Loader2 size={14} className="spin" /> : <Paperclip size={14} />} {uploading ? 'Uploading…' : 'Add file'}
+              </button>
+              <input ref={fileRef} type="file" multiple hidden onChange={(e) => void attach(e.target.files)} />
             </div>
             <div className="card-body">
               {draft.attachments.length ? (
@@ -240,8 +278,15 @@ export default function DocumentEditor() {
                   {draft.attachments.map((a, i) => (
                     <div key={`${a.name}-${i}`} className="row" style={{ padding: '8px 0', borderBottom: '1px solid var(--line)' }}>
                       <Paperclip size={14} className="muted" />
-                      <div className="grow"><div style={{ fontSize: 13 }}>{a.name}</div><div className="cell-sub">{Math.max(1, Math.round(a.size / 1024))} KB · {a.kind}</div></div>
-                      <button className="btn btn-ghost btn-sm btn-icon" onClick={() => setDraft({ ...draft, attachments: draft.attachments.filter((_, idx) => idx !== i) })}><X size={14} /></button>
+                      <div className="grow">
+                        <div style={{ fontSize: 13 }}>{a.name}</div>
+                        <div className="cell-sub">
+                          {Math.max(1, Math.round(a.size / 1024))} KB · {a.kind}
+                          {a.path ? ' · stored' : ' · name only'}
+                        </div>
+                      </div>
+                      {a.path ? <button className="btn btn-ghost btn-sm btn-icon" title="Open" onClick={() => void openAttachment(a.path)}><Download size={14} /></button> : null}
+                      <button className="btn btn-ghost btn-sm btn-icon" title="Remove" onClick={() => void dropAttachment(i)}><X size={14} /></button>
                     </div>
                   ))}
                 </div>

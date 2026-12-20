@@ -221,4 +221,32 @@ export async function ingestDocument(apiKey: string, payload: Record<string, unk
   return data as { id: string; number: string };
 }
 
+/* ------------------------------------------------------------------ */
+/* Attachment storage — private bucket, path starts with the tenant id  */
+/* ------------------------------------------------------------------ */
+
+const BUCKET = 'df-attachments';
+
+export async function uploadAttachment(tenantId: string, docId: string, file: File): Promise<string> {
+  if (!supabase) throw new BackendError('No backend configured');
+  const safe = file.name.replace(/[^\w.\-]+/g, '_').slice(-80);
+  const path = `${tenantId}/${docId}/${Date.now()}-${safe}`;
+  const { error } = await supabase.storage.from(BUCKET).upload(path, file, { upsert: false });
+  if (error) throw new BackendError(error.message);
+  return path;
+}
+
+export async function attachmentUrl(path: string): Promise<string | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path, 3600);
+  if (error) throw new BackendError(error.message);
+  return data.signedUrl;
+}
+
+export async function removeAttachmentObject(path: string): Promise<void> {
+  if (!supabase) return;
+  const { error } = await supabase.storage.from(BUCKET).remove([path]);
+  if (error) throw new BackendError(error.message);
+}
+
 export const backendInfo = { url: URL ?? null, remoteEnabled };

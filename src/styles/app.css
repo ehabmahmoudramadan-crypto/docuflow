@@ -559,3 +559,6 @@ table.table td.num, table.table th.num { text-align: right; font-variant-numeric
   transform: none !important;
 }
 .pdf-export .var-field { background: rgba(199, 210, 254, .38) !important; }
+
+.spin { animation: spin 900ms linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }

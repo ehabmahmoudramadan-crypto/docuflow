@@ -125,7 +125,7 @@ export interface Doc {
   data: DocumentData;
   items: LineItem[];
   tags: string[];
-  attachments: { name: string; size: number; kind: string }[];
+  attachments: { name: string; size: number; kind: string; path?: string }[];
   allowed_roles: Role[];
   portal_token: string;
   created_at: string;

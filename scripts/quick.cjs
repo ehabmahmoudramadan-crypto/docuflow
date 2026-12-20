@@ -1,0 +1,12 @@
+const p=require('puppeteer-core');const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{const b=await p.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--disable-dev-shm-usage'],defaultViewport:{width:1440,height:950}});
+const pg=await b.newPage();const errs=[];pg.on('pageerror',e=>errs.push(String(e).slice(0,120)));
+await pg.goto('https://ehabmahmoudramadan-crypto.github.io/docuflow/',{waitUntil:'networkidle2'});await sleep(1200);
+await pg.evaluate(()=>{[...document.querySelectorAll('button')].find(x=>x.textContent.includes('Enter the demo workspace')).click()});
+await sleep(3500);
+const stats=await pg.$$eval('.stat .value',e=>e.map(x=>x.textContent.trim())).catch(()=>null);
+const ws=await pg.$eval('.topbar-crumb',e=>e.textContent.trim()).catch(()=>null);
+await pg.goto('https://ehabmahmoudramadan-crypto.github.io/docuflow/#/documents',{waitUntil:'networkidle2'});await sleep(2500);
+const rows=await pg.$$eval('table.table tbody tr',r=>r.length).catch(()=>0);
+await pg.screenshot({path:'/tmp/live/L13-after-redeploy.png'});
+console.log(JSON.stringify({stats,ws,rows,errs}));await b.close()})();
